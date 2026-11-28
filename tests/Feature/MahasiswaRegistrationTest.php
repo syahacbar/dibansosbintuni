@@ -25,11 +25,29 @@ class MahasiswaRegistrationTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Pendaftaran Akun Mahasiswa');
-        $response->assertSee('Jenis Beasiswa');
+        $response->assertDontSee('Jenis Beasiswa');
         $response->assertSee('Jenis Penerima');
+        $response->assertSeeInOrder(['7 Suku', 'OAP', 'Nusantara']);
     }
 
-    public function test_new_students_can_register_with_jenis_beasiswa_and_jenis_penerima(): void
+    public function test_new_students_can_register_as_tujuh_suku(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Mahasiswa Tujuh Suku',
+            'email' => 'tujuhsuku@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'jenis_penerima' => '7 Suku',
+        ]);
+
+        $response->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
+        $this->assertAuthenticated();
+
+        $user = User::where('email', 'tujuhsuku@example.com')->firstOrFail();
+        $this->assertSame(JenisPenerima::TujuhSuku, $user->mahasiswaProfile->jenis_penerima);
+    }
+
+    public function test_new_students_can_register_with_jenis_penerima(): void
     {
         $response = $this->post('/register', [
             'name' => 'Mahasiswa Baru Bintuni',
@@ -38,7 +56,6 @@ class MahasiswaRegistrationTest extends TestCase
             'password_confirmation' => 'password',
             'nik' => '9100000000999999',
             'nim' => 'MHS999',
-            'jenis_beasiswa' => 'kedinasan',
             'jenis_penerima' => 'OAP',
         ]);
 
@@ -54,7 +71,7 @@ class MahasiswaRegistrationTest extends TestCase
         $this->assertSame('Mahasiswa Baru Bintuni', $profile->nama_lengkap);
         $this->assertSame('9100000000999999', $profile->nik);
         $this->assertSame('MHS999', $profile->nim);
-        $this->assertSame(JenisBeasiswa::Kedinasan, $profile->jenis_beasiswa);
+        $this->assertSame(JenisBeasiswa::Umum, $profile->jenis_beasiswa);
         $this->assertSame(JenisPenerima::Oap, $profile->jenis_penerima);
     }
 }

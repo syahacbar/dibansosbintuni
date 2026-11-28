@@ -32,7 +32,7 @@ class ProgramStudiController extends MasterDataController
             ['name' => 'fakultas_id', 'label' => 'Fakultas', 'type' => 'select', 'options' => Fakultas::with('perguruanTinggi')->orderBy('nama')->get()->mapWithKeys(fn (Fakultas $fakultas) => [$fakultas->id => $fakultas->nama.' - '.$fakultas->perguruanTinggi?->nama])->all()],
             ['name' => 'kode', 'label' => 'Kode', 'type' => 'text'],
             ['name' => 'nama', 'label' => 'Nama', 'type' => 'text'],
-            ['name' => 'jenjang', 'label' => 'Jenjang', 'type' => 'select', 'options' => ['D3' => 'D3', 'D4' => 'D4', 'S1' => 'S1', 'S2' => 'S2', 'S3' => 'S3']],
+            ['name' => 'jenjang', 'label' => 'Jenjang', 'type' => 'select', 'options' => ['D1' => 'D1', 'D2' => 'D2', 'D3' => 'D3', 'D4' => 'D4', 'S1' => 'S1', 'S2' => 'S2', 'S3' => 'S3']],
             ['name' => 'deskripsi', 'label' => 'Deskripsi', 'type' => 'textarea'],
             ['name' => 'aktif', 'label' => 'Aktif', 'type' => 'checkbox'],
         ];

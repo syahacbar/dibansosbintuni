@@ -143,7 +143,7 @@
 
             <!-- Footer Info -->
             <div class="mt-7 pt-5 border-t border-slate-200/80 text-center text-[11px] font-semibold text-slate-500">
-                &copy; {{ date('Y') }} Pemerintah Kabupaten Teluk Bintuni &bull; Dinas Pendidikan
+                &copy; {{ date('Y') }} Pemerintah Kabupaten Teluk Bintuni &bull; Dinas Pendidikan, Kebudayaan, Pemuda dan Olahraga &bull; All Rights Reserved
             </div>
         </div>
     </div>

@@ -43,49 +43,67 @@
                     </div>
                 </div>
 
-                <!-- Jenis Beasiswa & Jenis Penerima Grid -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label for="jenis_beasiswa" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Jenis Beasiswa</label>
-                        <select id="jenis_beasiswa" name="jenis_beasiswa" class="block w-full rounded-xl border border-slate-300/90 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all" required>
-                            @foreach(\App\Enums\JenisBeasiswa::cases() as $jb)
-                                <option value="{{ $jb->value }}" {{ old('jenis_beasiswa') === $jb->value ? 'selected' : '' }}>
-                                    {{ $jb->label() }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <x-input-error :messages="$errors->get('jenis_beasiswa')" class="mt-1.5 text-xs text-rose-600" />
-                    </div>
-
-                    <div>
-                        <label for="jenis_penerima" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Jenis Penerima</label>
-                        <select id="jenis_penerima" name="jenis_penerima" class="block w-full rounded-xl border border-slate-300/90 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all" required>
-                            @foreach(\App\Enums\JenisPenerima::cases() as $jp)
-                                <option value="{{ $jp->value }}" {{ old('jenis_penerima') === $jp->value ? 'selected' : '' }}>
-                                    {{ $jp->label() }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <x-input-error :messages="$errors->get('jenis_penerima')" class="mt-1.5 text-xs text-rose-600" />
-                    </div>
+                <!-- Jenis Penerima -->
+                <div>
+                    <label for="jenis_penerima" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Jenis Penerima</label>
+                    <select id="jenis_penerima" name="jenis_penerima" class="block w-full rounded-xl border border-slate-300/90 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all" required>
+                        @foreach(\App\Enums\JenisPenerima::cases() as $jp)
+                            <option value="{{ $jp->value }}" {{ old('jenis_penerima') === $jp->value ? 'selected' : '' }}>
+                                {{ $jp->label() }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <x-input-error :messages="$errors->get('jenis_penerima')" class="mt-1.5 text-xs text-rose-600" />
                 </div>
 
                 <!-- Password -->
                 <div>
                     <label for="password" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Password</label>
-                    <input id="password" class="block w-full rounded-xl border border-slate-300/90 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                                    type="password"
+                    <div class="relative" x-data="{ visible: false }">
+                        <input id="password" class="block w-full rounded-xl border border-slate-300/90 bg-slate-50/50 pl-4 pr-12 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                                    type="password" :type="visible ? 'text' : 'password'"
                                     name="password"
                                     required autocomplete="new-password" placeholder="Minimal 8 karakter" />
+                        <button type="button" @click="visible = !visible"
+                                :aria-label="visible ? 'Sembunyikan password' : 'Tampilkan password'"
+                                aria-label="Tampilkan password" :aria-pressed="visible" aria-controls="password"
+                                class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <g x-show="!visible">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-7.5 9.75-7.5 9.75 7.5 9.75 7.5-3.5 7.5-9.75 7.5S2.25 12 2.25 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </g>
+                                <g x-show="visible" style="display: none;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.6 4.6c.46-.07.93-.1 1.4-.1 6.25 0 9.75 7.5 9.75 7.5a20.1 20.1 0 0 1-3.1 4.3M6.2 6.2A21 21 0 0 0 2.25 12s3.5 7.5 9.75 7.5c2.05 0 3.8-.8 5.25-1.85M9.88 9.88a3 3 0 0 0 4.24 4.24" />
+                                </g>
+                            </svg>
+                        </button>
+                    </div>
                     <x-input-error :messages="$errors->get('password')" class="mt-1.5 text-xs text-rose-600" />
                 </div>
 
                 <!-- Confirm Password -->
                 <div>
                     <label for="password_confirmation" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Konfirmasi Password</label>
-                    <input id="password_confirmation" class="block w-full rounded-xl border border-slate-300/90 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                                    type="password"
+                    <div class="relative" x-data="{ visible: false }">
+                        <input id="password_confirmation" class="block w-full rounded-xl border border-slate-300/90 bg-slate-50/50 pl-4 pr-12 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                                    type="password" :type="visible ? 'text' : 'password'"
                                     name="password_confirmation" required autocomplete="new-password" placeholder="Ulangi password" />
+                        <button type="button" @click="visible = !visible"
+                                :aria-label="visible ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'"
+                                aria-label="Tampilkan konfirmasi password" :aria-pressed="visible" aria-controls="password_confirmation"
+                                class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <g x-show="!visible">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-7.5 9.75-7.5 9.75 7.5 9.75 7.5-3.5 7.5-9.75 7.5S2.25 12 2.25 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </g>
+                                <g x-show="visible" style="display: none;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.6 4.6c.46-.07.93-.1 1.4-.1 6.25 0 9.75 7.5 9.75 7.5a20.1 20.1 0 0 1-3.1 4.3M6.2 6.2A21 21 0 0 0 2.25 12s3.5 7.5 9.75 7.5c2.05 0 3.8-.8 5.25-1.85M9.88 9.88a3 3 0 0 0 4.24 4.24" />
+                                </g>
+                            </svg>
+                        </button>
+                    </div>
                     <x-input-error :messages="$errors->get('password_confirmation')" class="mt-1.5 text-xs text-rose-600" />
                 </div>
 

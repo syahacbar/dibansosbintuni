@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\JenisBeasiswa;
 use App\Enums\JenisPenerima;
 use App\Http\Controllers\Controller;
 use App\Models\MahasiswaProfile;
@@ -40,7 +39,6 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'nik' => ['nullable', 'string', 'max:20', 'unique:'.MahasiswaProfile::class.',nik'],
             'nim' => ['nullable', 'string', 'max:50', 'unique:'.MahasiswaProfile::class.',nim'],
-            'jenis_beasiswa' => ['required', Rule::enum(JenisBeasiswa::class)],
             'jenis_penerima' => ['required', Rule::enum(JenisPenerima::class)],
         ]);
 
@@ -57,7 +55,6 @@ class RegisteredUserController extends Controller
             'nama_lengkap' => $user->name,
             'nik' => $request->nik,
             'nim' => $request->nim,
-            'jenis_beasiswa' => $request->jenis_beasiswa,
             'jenis_penerima' => $request->jenis_penerima,
         ]);
 

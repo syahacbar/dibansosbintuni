@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\JenisBeasiswa;
+use App\Enums\JenjangPendidikan;
 use App\Enums\JenisPenerima;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,6 +31,9 @@ class MahasiswaProfile extends Model
         'perguruan_tinggi_nama',
         'fakultas_nama',
         'program_studi_nama',
+        'tanggal_masuk_kuliah',
+        'kota_studi',
+        'jenjang_pendidikan',
         'semester',
         'ipk',
         'nama_bank',
@@ -44,6 +48,8 @@ class MahasiswaProfile extends Model
     {
         return [
             'tanggal_lahir' => 'date',
+            'tanggal_masuk_kuliah' => 'date',
+            'jenjang_pendidikan' => JenjangPendidikan::class,
             'ipk' => 'decimal:2',
             'jenis_beasiswa' => JenisBeasiswa::class,
             'jenis_penerima' => JenisPenerima::class,

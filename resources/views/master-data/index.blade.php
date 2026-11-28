@@ -10,9 +10,14 @@
                 <p class="mt-1 text-sm text-slate-500">Kelola data {{ Str::lower($title) }}.</p>
             </div>
 
-            <a href="{{ route($routeName.'.create') }}" class="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
-                Tambah Data
-            </a>
+            <div class="flex flex-wrap gap-2">
+                @if (auth()->user()->hasRole('Super Admin') && in_array($routeName, ['master-data.perguruan-tinggi', 'master-data.fakultas', 'master-data.program-studi']))
+                    <a href="{{ route('master-data.education-import.create', ['type' => Str::after($routeName, 'master-data.')]) }}" class="inline-flex items-center justify-center rounded-md border border-emerald-700 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Impor CSV / Excel</a>
+                @endif
+                <a href="{{ route($routeName.'.create') }}" class="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
+                    Tambah Data
+                </a>
+            </div>
         </div>
 
         @if (session('success'))

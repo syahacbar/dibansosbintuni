@@ -147,7 +147,7 @@ class DemoDataSeeder extends Seeder
         MahasiswaProfile::updateOrCreate(
             ['user_id' => $mahasiswaDua->id],
             [
-                'jenis_beasiswa' => 'kedinasan',
+                'jenis_beasiswa' => 'murni',
                 'jenis_penerima' => 'OAP',
                 'program_studi_id' => $programStudi->id,
                 'distrik_id' => $distrik->id,
