@@ -2,7 +2,9 @@
 
 namespace App\Services\MasterData;
 
+use App\Models\Distrik;
 use App\Models\Fakultas;
+use App\Models\Kampung;
 use App\Models\PerguruanTinggi;
 use App\Models\ProgramStudi;
 use Illuminate\Http\UploadedFile;
@@ -19,6 +21,8 @@ class EducationImportService
         'perguruan-tinggi' => ['title' => 'Perguruan Tinggi', 'model' => PerguruanTinggi::class, 'headers' => ['kode', 'nama', 'alamat', 'aktif'], 'example' => ['PT-CONTOH', 'Universitas Contoh', 'Kota Contoh', '1']],
         'fakultas' => ['title' => 'Fakultas', 'model' => Fakultas::class, 'headers' => ['kode', 'nama', 'kode_perguruan_tinggi', 'deskripsi', 'aktif'], 'example' => ['PT-CONTOH-FT', 'Fakultas Teknik', 'PT-CONTOH', '', '1']],
         'program-studi' => ['title' => 'Program Studi', 'model' => ProgramStudi::class, 'headers' => ['kode', 'nama', 'kode_fakultas', 'jenjang', 'deskripsi', 'aktif'], 'example' => ['PT-CONTOH-IF-S1', 'Informatika', 'PT-CONTOH-FT', 'S1', '', '1']],
+        'distrik' => ['title' => 'Distrik', 'model' => Distrik::class, 'headers' => ['kode', 'nama', 'deskripsi', 'aktif'], 'example' => ['DST-CONTOH', 'Distrik Contoh', '', '1']],
+        'kampung' => ['title' => 'Kampung', 'model' => Kampung::class, 'headers' => ['kode', 'nama', 'kode_distrik', 'deskripsi', 'aktif'], 'example' => ['DST-CONTOH-K01', 'Kampung Contoh', 'DST-CONTOH', '', '1']],
     ];
 
     public function definition(string $type): array
@@ -31,6 +35,12 @@ class EducationImportService
     public function import(string $type, UploadedFile $file, bool $updateExisting): array
     {
         $definition = $this->definition($type);
+        $parentDefinition = match ($type) {
+            'fakultas' => ['kode_perguruan_tinggi', PerguruanTinggi::class, 'perguruan_tinggi_id'],
+            'program-studi' => ['kode_fakultas', Fakultas::class, 'fakultas_id'],
+            'kampung' => ['kode_distrik', Distrik::class, 'distrik_id'],
+            default => null,
+        };
         $rows = $this->readRows($file);
         $header = array_map(fn ($value) => strtolower(trim((string) $value)), array_shift($rows) ?? []);
         while ($header && end($header) === '') {
@@ -61,7 +71,9 @@ class EducationImportService
                 $rules['alamat'] = ['nullable', 'string', 'max:10000'];
             } else {
                 $rules['deskripsi'] = ['nullable', 'string', 'max:10000'];
-                $parentKey = $type === 'fakultas' ? 'kode_perguruan_tinggi' : 'kode_fakultas';
+            }
+            if ($parentDefinition) {
+                $parentKey = $parentDefinition[0];
                 $rules[$parentKey] = ['required', 'string', 'max:50'];
             }
             if ($type === 'program-studi') {
@@ -91,9 +103,8 @@ class EducationImportService
                 $errors[] = "Baris {$line}: kode {$data['kode']} sudah terdaftar. Aktifkan pembaruan jika ingin menggantinya.";
             }
 
-            if ($type !== 'perguruan-tinggi') {
-                $parentModel = $type === 'fakultas' ? PerguruanTinggi::class : Fakultas::class;
-                $foreignKey = $type === 'fakultas' ? 'perguruan_tinggi_id' : 'fakultas_id';
+            if ($parentDefinition) {
+                [$parentKey, $parentModel, $foreignKey] = $parentDefinition;
                 $parent = $parentModel::where('kode', $data[$parentKey])->first();
                 if (! $parent) {
                     $errors[] = "Baris {$line}: {$parentKey} {$data[$parentKey]} belum terdaftar. Impor data induk lebih dulu.";

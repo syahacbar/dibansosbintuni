@@ -16,15 +16,23 @@
                 @endforeach
             </div>
             <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">
-                <li>Urutan impor: <strong>Perguruan Tinggi → Fakultas → Program Studi</strong>. Data induk harus sudah tersedia.</li>
+                @if (in_array($type, ['distrik', 'kampung']))
+                    <li>Urutan impor: <strong>Distrik &rarr; Kampung</strong>. Distrik harus sudah terdaftar sebelum kampung diimpor.</li>
+                @else
+                    <li>Urutan impor: <strong>Perguruan Tinggi &rarr; Fakultas &rarr; Program Studi</strong>. Data induk harus sudah tersedia.</li>
+                @endif
                 <li>Pertahankan header pada baris pertama. Isi data mulai baris kedua. Template kosong; contoh di bawah hanya panduan.</li>
-                <li>Setiap kode harus unik untuk jenis data tersebut. Gunakan awalan kode kampus pada kode fakultas/prodi agar tidak bentrok.</li>
+                <li>Setiap kode harus unik untuk jenis data tersebut. {{ in_array($type, ['distrik', 'kampung']) ? 'Gunakan awalan kode distrik pada kode kampung agar tidak bentrok.' : 'Gunakan awalan kode kampus pada kode fakultas/prodi agar tidak bentrok.' }}</li>
                 <li>Kode penghubung menggunakan kode master data, bukan nomor ID database. Pertahankan format teks agar angka nol di awal tidak hilang.</li>
                 <li>Kolom <strong>aktif</strong>: 1 = aktif, 0 = nonaktif. Jika kosong, dianggap aktif.</li>
                 @if ($type === 'perguruan-tinggi')
                     <li>Wajib: <strong>kode, nama</strong>. Alamat boleh kosong.</li>
                 @elseif ($type === 'fakultas')
                     <li>Wajib: <strong>kode, nama, kode_perguruan_tinggi</strong>. Deskripsi boleh kosong.</li>
+                @elseif ($type === 'distrik')
+                    <li>Wajib: <strong>kode, nama</strong>. Deskripsi boleh kosong.</li>
+                @elseif ($type === 'kampung')
+                    <li>Wajib: <strong>kode, nama, kode_distrik</strong>. Deskripsi boleh kosong. Isi kode_distrik sesuai kode pada master data Distrik.</li>
                 @else
                     <li>Wajib: <strong>kode, nama, kode_fakultas, jenjang</strong>. Jenjang: D1, D2, D3, D4, S1, S2, S3. Deskripsi boleh kosong.</li>
                 @endif
@@ -37,8 +45,9 @@
                     <tbody><tr>@foreach ($definition['example'] as $value)<td class="whitespace-nowrap px-3 py-2 text-slate-600">{{ $value === '' ? '(boleh kosong)' : $value }}</td>@endforeach</tr></tbody>
                 </table>
             </div>
-            @if ($type !== 'perguruan-tinggi')
-                <a href="{{ route('master-data.'.($type === 'fakultas' ? 'perguruan-tinggi' : 'fakultas').'.index') }}" class="inline-block text-sm font-medium text-emerald-700">Lihat kode {{ $type === 'fakultas' ? 'perguruan tinggi' : 'fakultas' }} yang tersedia &rarr;</a>
+            @if (in_array($type, ['fakultas', 'program-studi', 'kampung']))
+                @php($parentType = match ($type) { 'fakultas' => 'perguruan-tinggi', 'program-studi' => 'fakultas', 'kampung' => 'distrik' })
+                <a href="{{ route('master-data.'.$parentType.'.index') }}" class="inline-block text-sm font-medium text-emerald-700">Lihat kode {{ str_replace('-', ' ', $parentType) }} yang tersedia &rarr;</a>
             @endif
         </section>
 

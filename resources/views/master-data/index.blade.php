@@ -11,7 +11,7 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
-                @if (auth()->user()->hasRole('Super Admin') && in_array($routeName, ['master-data.perguruan-tinggi', 'master-data.fakultas', 'master-data.program-studi']))
+                @if (auth()->user()->hasRole('Super Admin') && array_key_exists(Str::after($routeName, 'master-data.'), \App\Services\MasterData\EducationImportService::TYPES))
                     <a href="{{ route('master-data.education-import.create', ['type' => Str::after($routeName, 'master-data.')]) }}" class="inline-flex items-center justify-center rounded-md border border-emerald-700 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Impor CSV / Excel</a>
                 @endif
                 <a href="{{ route($routeName.'.create') }}" class="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">

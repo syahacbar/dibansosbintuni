@@ -77,11 +77,11 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('master-data')->name('master-data.')->group(function () {
         Route::get('{type}/import', [\App\Http\Controllers\MasterData\EducationImportController::class, 'create'])
-            ->whereIn('type', ['perguruan-tinggi', 'fakultas', 'program-studi'])->name('education-import.create');
+            ->whereIn('type', array_keys(\App\Services\MasterData\EducationImportService::TYPES))->name('education-import.create');
         Route::get('{type}/import/template/{format}', [\App\Http\Controllers\MasterData\EducationImportController::class, 'template'])
-            ->whereIn('type', ['perguruan-tinggi', 'fakultas', 'program-studi'])->name('education-import.template');
+            ->whereIn('type', array_keys(\App\Services\MasterData\EducationImportService::TYPES))->name('education-import.template');
         Route::post('{type}/import', [\App\Http\Controllers\MasterData\EducationImportController::class, 'store'])
-            ->whereIn('type', ['perguruan-tinggi', 'fakultas', 'program-studi'])->name('education-import.store');
+            ->whereIn('type', array_keys(\App\Services\MasterData\EducationImportService::TYPES))->name('education-import.store');
         Route::resource('periode-bansos', PeriodeBansosController::class)->parameters(['periode-bansos' => 'periodeBansos']);
         Route::resource('jenis-bantuan', JenisBantuanController::class)->parameters(['jenis-bantuan' => 'jenisBantuan']);
         Route::resource('perguruan-tinggi', PerguruanTinggiController::class)->parameters(['perguruan-tinggi' => 'perguruanTinggi']);

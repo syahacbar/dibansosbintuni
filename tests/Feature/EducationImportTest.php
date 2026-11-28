@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Distrik;
 use App\Models\Fakultas;
+use App\Models\Kampung;
 use App\Models\PerguruanTinggi;
 use App\Models\User;
 use App\Services\MasterData\EducationImportService;
@@ -177,5 +179,53 @@ class EducationImportTest extends TestCase
         $this->upload('program-studi', "kode,nama,kode_fakultas,jenjang,deskripsi,aktif\nIF,Informatika,FT,S1,,1\nXX,Lainnya,FT,S4,,1")
             ->assertSessionHasErrors('file');
         $this->assertDatabaseCount('program_studis', 0);
+    }
+
+    public function test_csv_import_creates_districts_and_links_villages_using_district_code(): void
+    {
+        $this->actingAs($this->admin());
+        $this->upload('distrik', "\xEF\xBB\xBFkode,nama,deskripsi,aktif\n001,Distrik Satu,Keterangan,1\n002,Distrik Dua,,0")
+            ->assertSessionHasNoErrors()->assertRedirect(route('master-data.distrik.index'))
+            ->assertSessionHas('success', 'Impor Distrik berhasil: 2 data baru, 0 data diperbarui.');
+        $this->upload('kampung', "kode;nama;kode_distrik;deskripsi;aktif\n001-K01;Kampung Satu;001;;1\n001-K02;Kampung Dua;001;Keterangan;0")
+            ->assertSessionHasNoErrors()->assertRedirect(route('master-data.kampung.index'));
+
+        $district = Distrik::where('kode', '001')->firstOrFail();
+        $this->assertDatabaseHas('kampungs', ['kode' => '001-K01', 'distrik_id' => $district->id, 'aktif' => true]);
+        $this->assertDatabaseHas('kampungs', ['kode' => '001-K02', 'distrik_id' => $district->id, 'aktif' => false]);
+        $this->assertDatabaseHas('distriks', ['kode' => '002', 'aktif' => false]);
+    }
+
+    public function test_invalid_village_district_cancels_all_rows_and_cannot_move_existing_village(): void
+    {
+        $this->actingAs($this->admin());
+        $a = Distrik::create(['kode' => 'A', 'nama' => 'Distrik A', 'aktif' => true]);
+        Distrik::create(['kode' => 'B', 'nama' => 'Distrik B', 'aktif' => true]);
+        Kampung::create(['kode' => 'K1', 'nama' => 'Kampung Lama', 'distrik_id' => $a->id, 'aktif' => true]);
+        $this->upload('kampung', "kode,nama,kode_distrik,deskripsi,aktif\nK2,Kampung Baru,A,,1\nK3,Kampung Lain,TIDAK-ADA,,1")
+            ->assertSessionHasErrors('file')
+            ->assertSessionHas('errors', fn ($bag) => str_contains(implode(' ', $bag->get('file')), 'Baris 3'));
+        $this->assertDatabaseCount('kampungs', 1);
+        $this->upload('kampung', "kode,nama,kode_distrik,deskripsi,aktif\nK1,Kampung Pindah,B,,1", ['update_existing' => 1])
+            ->assertSessionHasErrors('file');
+        $this->assertDatabaseHas('kampungs', ['kode' => 'K1', 'nama' => 'Kampung Lama', 'distrik_id' => $a->id]);
+    }
+
+    public function test_district_and_village_updates_require_explicit_opt_in(): void
+    {
+        $this->actingAs($this->admin());
+        $district = Distrik::create(['kode' => 'A', 'nama' => 'Nama Lama', 'aktif' => true]);
+        Kampung::create(['kode' => 'K1', 'nama' => 'Kampung Lama', 'distrik_id' => $district->id, 'aktif' => true]);
+        foreach ([
+            'distrik' => "kode,nama,deskripsi,aktif\nA,Distrik Baru,,0",
+            'kampung' => "kode,nama,kode_distrik,deskripsi,aktif\nK1,Kampung Baru,A,,0",
+        ] as $type => $csv) {
+            $this->upload($type, $csv)->assertSessionHasErrors('file');
+            $this->upload($type, $csv, ['update_existing' => 1])->assertSessionHasNoErrors();
+        }
+        $this->assertDatabaseHas('distriks', ['kode' => 'A', 'nama' => 'Distrik Baru', 'aktif' => false]);
+        $this->assertDatabaseHas('kampungs', ['kode' => 'K1', 'nama' => 'Kampung Baru', 'distrik_id' => $district->id, 'aktif' => false]);
+        $this->upload('distrik', "kode,nama,deskripsi,aktif\nB,Distrik Baru,,1\nB,Duplikat,,1")->assertSessionHasErrors('file');
+        $this->assertDatabaseCount('distriks', 1);
     }
 }
