@@ -14,9 +14,6 @@
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
                         DIBANSOS BINTUNI
                     </h1>
-                    <span class="rounded-full bg-emerald-100 px-3 py-0.5 text-[10px] font-extrabold text-emerald-800 border border-emerald-300">
-                        OFFICIAL
-                    </span>
                 </div>
                 <p class="mt-1.5 text-xs font-semibold text-slate-500">
                     Digitalisasi Bantuan Sosial Pendidikan Kabupaten Teluk Bintuni
