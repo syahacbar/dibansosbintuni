@@ -4,8 +4,8 @@ namespace App\Enums;
 
 enum JenisPenerima: string
 {
-    case TujuhSuku = '7 Suku Bintuni';
-    case Oap = 'Orang Asli Papua (OAP)';
+    case TujuhSuku = '7 Suku';
+    case Oap = 'OAP';
     case Nusantara = 'Nusantara';
 
     public function label(): string

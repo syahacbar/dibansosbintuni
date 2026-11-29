@@ -58,6 +58,19 @@ class MahasiswaProfileTest extends TestCase
             ->assertSee('NIM-BELUM-TERSIMPAN');
     }
 
+    public function test_recipient_codes_remain_compatible_with_existing_data_and_new_labels(): void
+    {
+        $user = User::factory()->create();
+        $profile = $user->mahasiswaProfile()->create(['nama_lengkap' => $user->name, 'jenis_penerima' => 'OAP']);
+        foreach (['OAP' => 'Orang Asli Papua (OAP)', '7 Suku' => '7 Suku Bintuni'] as $value => $label) {
+            \Illuminate\Support\Facades\DB::table('mahasiswa_profiles')->where('id', $profile->id)->update(['jenis_penerima' => $value]);
+            $this->assertSame($value, $profile->fresh()->jenis_penerima->value);
+            $this->actingAs($user)->get(route('mahasiswa.profile.edit'))->assertOk()->assertSee($label);
+            $this->get(route('mahasiswa.profile.edit', ['edit' => 1]))->assertOk()
+                ->assertSee('value="'.$value.'" selected', false);
+        }
+    }
+
     public function test_profile_can_be_updated(): void
     {
         $user = User::factory()->create();
