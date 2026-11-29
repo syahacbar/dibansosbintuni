@@ -6,7 +6,7 @@
     <div class="max-w-5xl space-y-4">
         <div>
             <h1 class="text-xl font-semibold text-slate-950">Upload Dokumen Mahasiswa</h1>
-            <p class="mt-1 text-sm text-slate-500">Unggah dokumen KTP, KK, KTM, Surat Aktif, KHS, dan Buku Rekening.</p>
+            <p class="mt-1 text-sm text-slate-500">Lengkapi tujuh berkas wajib berikut untuk mengajukan beasiswa.</p>
         </div>
 
         @if (session('success'))
@@ -34,6 +34,17 @@
                             {{ $document ? 'Terunggah' : 'Belum ada' }}
                         </span>
                     </div>
+
+                    @if ($type === 'pakta_integritas')
+                        <div class="mt-4 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                            <p>Unduh format PDF, cetak, lalu tanda tangani di atas materai Rp10.000. Pindai atau foto dokumen yang sudah ditandatangani, kemudian unggah kembali di bagian ini.</p>
+                            @if ($paktaTemplateAvailable)
+                                <a href="{{ route('mahasiswa.documents.pakta-integritas') }}" class="mt-3 inline-flex font-semibold underline">Unduh Format Pakta Integritas (PDF)</a>
+                            @else
+                                <p class="mt-2 font-medium">Format PDF belum tersedia. Silakan hubungi operator.</p>
+                            @endif
+                        </div>
+                    @endif
 
                     @if ($document)
                         <div class="mt-4 rounded-md bg-slate-50 p-3 text-sm text-slate-700">

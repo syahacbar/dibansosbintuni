@@ -18,6 +18,31 @@ class PengajuanService
             ->paginate(10);
     }
 
+    public function apply(User $user): Pengajuan
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($user) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $existing = $user->pengajuans()->latest('id')->first();
+            if ($existing) {
+                return $existing;
+            }
+            $this->ensurePrerequisitesMet($user);
+            $periode = \App\Models\PeriodeBansos::where('aktif', true)
+                ->whereDate('tanggal_mulai', '<=', today())->whereDate('tanggal_selesai', '>=', today())
+                ->orderByDesc('tanggal_mulai')->orderByDesc('id')->first();
+            $types = \App\Models\JenisBantuan::where('aktif', true)->limit(2)->get();
+            if (! $periode || $types->count() !== 1) {
+                throw new \InvalidArgumentException('Pengajuan belum tersedia. Hubungi operator untuk memastikan periode dibuka dan satu jenis bantuan diaktifkan.');
+            }
+            $pengajuan = $this->createDraft($user, [
+                'periode_bansos_id' => $periode->id,
+                'jenis_bantuan_id' => $types->first()->id,
+            ]);
+
+            return $this->submit($pengajuan);
+        });
+    }
+
     public function createDraft(User $user, array $data): Pengajuan
     {
         $pengajuan = Pengajuan::create([
@@ -80,24 +105,38 @@ class PengajuanService
 
     public function getMissingPrerequisites(User $user): array
     {
+        $readiness = $this->readiness($user);
         $missing = [];
-        $user->loadMissing(['mahasiswaProfile', 'mahasiswaDocuments']);
-
-        $profile = $user->mahasiswaProfile;
-        if (! $profile || ! $profile->nik || ! $profile->nim || ! $profile->nama_lengkap || ! $profile->nama_bank || ! $profile->nomor_rekening) {
+        if ($readiness['profile_missing']) {
             $missing[] = 'Data Profil Mahasiswa belum lengkap (NIK, NIM, Bank, dll)';
         }
-
-        $uploadedTypes = $user->mahasiswaDocuments->pluck('document_type')->map(fn ($type) => is_object($type) ? $type->value : (string) $type)->all();
-        $allTypes = \App\Enums\StudentDocumentType::cases();
-
-        foreach ($allTypes as $docType) {
-            if (! in_array($docType->value, $uploadedTypes, true)) {
-                $missing[] = "Dokumen {$docType->label()} belum diunggah";
-            }
+        foreach ($readiness['documents_missing'] as $label) {
+            $missing[] = "Dokumen {$label} belum diunggah";
         }
 
         return $missing;
+    }
+
+    public function readiness(User $user): array
+    {
+        $user->load(['mahasiswaProfile', 'mahasiswaDocuments']);
+        $profile = $user->mahasiswaProfile;
+        $fields = ['nik' => 'NIK', 'nim' => 'NIM', 'nama_lengkap' => 'Nama lengkap', 'nama_bank' => 'Nama bank', 'nomor_rekening' => 'Nomor rekening'];
+        $profileMissing = [];
+        foreach ($fields as $field => $label) {
+            if (! $profile?->{$field}) {
+                $profileMissing[] = $label;
+            }
+        }
+        $uploadedTypes = $user->mahasiswaDocuments->pluck('document_type')->map(fn ($type) => $type->value)->all();
+        $documentsMissing = [];
+        foreach (\App\Enums\StudentDocumentType::required() as $type) {
+            if (! in_array($type->value, $uploadedTypes, true)) {
+                $documentsMissing[] = $type->label();
+            }
+        }
+
+        return ['profile_missing' => $profileMissing, 'documents_missing' => $documentsMissing];
     }
 
     private function ensurePrerequisitesMet(User $user): void

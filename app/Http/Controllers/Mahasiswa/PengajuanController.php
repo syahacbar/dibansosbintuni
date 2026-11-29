@@ -4,9 +4,7 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Mahasiswa\PengajuanRequest;
-use App\Models\JenisBantuan;
 use App\Models\Pengajuan;
-use App\Models\PeriodeBansos;
 use App\Services\Mahasiswa\PengajuanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,28 +17,25 @@ class PengajuanController extends Controller
     public function index(Request $request): View
     {
         return view('mahasiswa.pengajuan.index', [
+            'missingPrerequisites' => $this->pengajuanService->getMissingPrerequisites($request->user()),
             'pengajuans' => $this->pengajuanService->paginateForUser($request->user()),
         ]);
     }
 
-    public function create(): View
+    public function create(): RedirectResponse
     {
-        return view('mahasiswa.pengajuan.form', [
-            'pengajuan' => null,
-            'periodes' => PeriodeBansos::where('aktif', true)->orderByDesc('tanggal_mulai')->get(),
-            'jenisBantuans' => JenisBantuan::where('aktif', true)->orderBy('nama')->get(),
-            'action' => route('mahasiswa.pengajuan.store'),
-            'method' => 'POST',
-        ]);
+        return redirect()->route('mahasiswa.pengajuan.index');
     }
 
-    public function store(PengajuanRequest $request): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
-        $pengajuan = $this->pengajuanService->createDraft($request->user(), $request->validated());
+        try {
+            $pengajuan = $this->pengajuanService->apply($request->user());
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->route('mahasiswa.pengajuan.index')->with('error', $e->getMessage());
+        }
 
-        return redirect()
-            ->route('mahasiswa.pengajuan.show', $pengajuan)
-            ->with('success', 'Draft pengajuan berhasil dibuat.');
+        return redirect()->route('mahasiswa.pengajuan.show', $pengajuan);
     }
 
     public function show(Request $request, Pengajuan $pengajuan): View
@@ -53,18 +48,12 @@ class PengajuanController extends Controller
         ]);
     }
 
-    public function edit(Request $request, Pengajuan $pengajuan): View
+    public function edit(Request $request, Pengajuan $pengajuan): RedirectResponse
     {
         $this->ensureOwnedByUser($request, $pengajuan);
         abort_unless($pengajuan->canBeEdited(), 403);
 
-        return view('mahasiswa.pengajuan.form', [
-            'pengajuan' => $pengajuan,
-            'periodes' => PeriodeBansos::where('aktif', true)->orderByDesc('tanggal_mulai')->get(),
-            'jenisBantuans' => JenisBantuan::where('aktif', true)->orderBy('nama')->get(),
-            'action' => route('mahasiswa.pengajuan.update', $pengajuan),
-            'method' => 'PUT',
-        ]);
+        return redirect()->route('mahasiswa.pengajuan.show', $pengajuan);
     }
 
     public function update(PengajuanRequest $request, Pengajuan $pengajuan): RedirectResponse

@@ -198,6 +198,10 @@
                                     </svg>
                                     <span>Pengaturan Sistem</span>
                                 </a>
+                                <a href="{{ route('super-admin.database-reset.index') }}" class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium {{ request()->routeIs('super-admin.database-reset.*') ? 'bg-red-50 text-red-800' : 'text-slate-600 hover:bg-slate-100' }}">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5" /></svg>
+                                    <span>Reset Database</span>
+                                </a>
                             </div>
                         </div>
 

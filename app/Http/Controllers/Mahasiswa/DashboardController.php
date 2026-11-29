@@ -15,8 +15,7 @@ class DashboardController extends Controller
     {
         return view('mahasiswa.dashboard', [
             'latestPengajuan' => $this->dashboardService->latestPengajuan($request->user()),
-            'history' => $this->dashboardService->history($request->user()),
-            'summary' => $this->dashboardService->summary($request->user()),
+            'readiness' => app(\App\Services\Mahasiswa\PengajuanService::class)->readiness($request->user()),
         ]);
     }
 }

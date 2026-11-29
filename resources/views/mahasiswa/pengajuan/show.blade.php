@@ -15,13 +15,10 @@
                     Kembali
                 </a>
                 @if ($pengajuan->canBeEdited())
-                    <a href="{{ route('mahasiswa.pengajuan.edit', $pengajuan) }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                        {{ $pengajuan->isRevisi() ? 'Perbarui Data Pengajuan' : 'Edit Draft' }}
-                    </a>
                     <form method="POST" action="{{ route('mahasiswa.pengajuan.submit', $pengajuan) }}">
                         @csrf
                         <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
-                            {{ $pengajuan->isRevisi() ? 'Kirim Ulang Pengajuan' : 'Submit Pengajuan' }}
+                            {{ $pengajuan->isRevisi() ? 'Kirim Ulang Pengajuan' : 'Ajukan Beasiswa' }}
                         </button>
                     </form>
                 @endif

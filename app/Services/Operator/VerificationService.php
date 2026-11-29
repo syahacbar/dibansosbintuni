@@ -27,7 +27,7 @@ class VerificationService
             [
                 'profile_complete' => $pengajuan->user->mahasiswaProfile !== null,
                 'uploaded_documents' => $pengajuan->user->mahasiswaDocuments->count(),
-                'required_documents' => count(StudentDocumentType::cases()),
+                'required_documents' => count(StudentDocumentType::required()),
             ],
             'Validasi otomatis memeriksa kelengkapan profil dan dokumen wajib.',
         );

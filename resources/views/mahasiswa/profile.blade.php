@@ -31,24 +31,8 @@
             @method('PUT')
 
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-base font-semibold text-slate-950">Kategori Beasiswa & Penerima</h2>
+                <h2 class="text-base font-semibold text-slate-950">Kategori Penerima</h2>
                 <div class="mt-4 grid gap-4 md:grid-cols-2">
-                    <div x-data="{ jenisBeasiswa: @js(old('jenis_beasiswa', $profile->jenis_beasiswa?->value) ?: 'umum') }">
-                        <label for="jenis_beasiswa" class="block text-sm font-medium text-slate-700">Jenis Beasiswa</label>
-                        <select id="jenis_beasiswa" name="jenis_beasiswa" x-model="jenisBeasiswa" aria-describedby="jenis_beasiswa_keterangan" class="mt-1 w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-slate-500 focus:ring-slate-500">
-                            @foreach ($jenisBeasiswas as $jb)
-                                <option value="{{ $jb->value }}" @selected(old('jenis_beasiswa', $profile->jenis_beasiswa?->value) === $jb->value)>
-                                    {{ $jb->label() }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div id="jenis_beasiswa_keterangan" class="mt-2 text-sm text-slate-500" aria-live="polite">
-                            @foreach ($jenisBeasiswas as $jb)
-                                <p x-show="jenisBeasiswa === '{{ $jb->value }}'" @if (old('jenis_beasiswa', $profile->jenis_beasiswa?->value) !== $jb->value) style="display: none" @endif>{{ $jb->description() }}</p>
-                            @endforeach
-                        </div>
-                        @error('jenis_beasiswa')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    </div>
                     <div>
                         <label for="jenis_penerima" class="block text-sm font-medium text-slate-700">Jenis Penerima</label>
                         <select id="jenis_penerima" name="jenis_penerima" class="mt-1 w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-slate-500 focus:ring-slate-500">

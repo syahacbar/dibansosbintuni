@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Mahasiswa;
 
-use App\Enums\JenisBeasiswa;
 use App\Enums\JenisPenerima;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Mahasiswa\ProfileRequest;
@@ -29,7 +28,6 @@ class ProfileController extends Controller
             'fakultasList' => Fakultas::with('perguruanTinggi')->orderBy('nama')->get(),
             'distriks' => Distrik::orderBy('nama')->get(),
             'kampungs' => Kampung::with('distrik')->orderBy('nama')->get(),
-            'jenisBeasiswas' => JenisBeasiswa::cases(),
             'jenisPenerimas' => JenisPenerima::cases(),
             'studyCityGroups' => collect(json_decode(file_get_contents(resource_path('data/indonesia-regencies.json')), true, 512, JSON_THROW_ON_ERROR)['data'])
                 ->groupBy('province')->map(fn ($rows) => $rows->pluck('name')->all())->all(),

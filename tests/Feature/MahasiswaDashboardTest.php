@@ -22,10 +22,10 @@ class MahasiswaDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Dashboard Mahasiswa')
             ->assertSee('Belum ada pengajuan bantuan')
-            ->assertSee('Belum ada riwayat pengajuan');
+            ->assertDontSee('Riwayat Pengajuan');
     }
 
-    public function test_student_dashboard_shows_status_timeline_operator_notes_and_history(): void
+    public function test_student_dashboard_shows_progress_status_and_operator_notes(): void
     {
         $user = User::factory()->create();
         $operator = User::factory()->create(['name' => 'Operator Demo']);
@@ -71,16 +71,67 @@ class MahasiswaDashboardTest extends TestCase
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Status Pengajuan Terbaru')
+            ->assertSee('Progres Tahapan Mahasiswa')
             ->assertSee('PGJ-DASHBOARD')
             ->assertSee('Revisi')
             ->assertSee('Lengkapi dokumen KHS.')
-            ->assertSee('Riwayat Pengajuan')
+            ->assertDontSee('Riwayat Pengajuan')
             ->assertSee('Bantuan UKT')
-            ->assertSee('75/100');
+            ->assertSee('1 dari 3 tahap selesai')
+            ->assertSee('Pengajuan beasiswa sudah dikirim.')
+            ->assertDontSee('Skor Verifikasi');
+
+        $pengajuan->update(['status' => PengajuanStatus::Draft, 'submitted_at' => null]);
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSee('0 dari 3 tahap selesai')
+            ->assertSee('Pengajuan masih berupa draft dan belum dikirim.');
+
+        foreach ([PengajuanStatus::Diajukan, PengajuanStatus::Disetujui, PengajuanStatus::Disalurkan, PengajuanStatus::Ditolak] as $status) {
+            $pengajuan->update(['status' => $status, 'submitted_at' => now()]);
+            $this->get(route('dashboard'))->assertOk()
+                ->assertSee('1 dari 3 tahap selesai')
+                ->assertSee($status->label());
+        }
     }
 
-    public function test_student_dashboard_only_shows_authenticated_user_history(): void
+    public function test_checklist_tracks_profile_and_each_required_document(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()
+            ->assertSee('0 dari 3 tahap selesai')
+            ->assertSee('Belum diisi: NIK, NIM, Nama lengkap, Nama bank, Nomor rekening.')
+            ->assertSee('data-step="1" data-complete="false"', false)
+            ->assertSee('data-step="2" data-complete="false"', false)
+            ->assertSee('data-step="3" data-complete="false"', false);
+
+        $user->mahasiswaProfile()->create([
+            'nama_lengkap' => 'Mahasiswa Uji', 'nik' => '9100000000000001',
+            'nim' => 'MHS-CHECKLIST', 'nama_bank' => 'Bank Papua', 'nomor_rekening' => '123456789',
+        ]);
+        $user->unsetRelation('mahasiswaProfile');
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSee('1 dari 3 tahap selesai')
+            ->assertSee('data-step="1" data-complete="true"', false);
+
+        foreach (\App\Enums\StudentDocumentType::required() as $type) {
+            $user->mahasiswaDocuments()->create([
+                'document_type' => $type, 'file_path' => 'test/'.$type->value.'.pdf',
+                'original_name' => $type->value.'.pdf', 'mime_type' => 'application/pdf', 'file_size' => 100,
+            ]);
+        }
+        $user->unsetRelation('mahasiswaDocuments');
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSee('2 dari 3 tahap selesai')
+            ->assertSee('data-step="2" data-complete="true"', false)
+            ->assertSee('data-step="3" data-complete="false"', false);
+
+        $user->mahasiswaDocuments()->where('document_type', 'khs')->delete();
+        $user->unsetRelation('mahasiswaDocuments');
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSee('1 dari 3 tahap selesai')->assertSee('Belum diunggah: Kartu Hasil Studi (KHS).');
+    }
+
+    public function test_student_dashboard_only_shows_authenticated_user_submission(): void
     {
         $user = User::factory()->create();
         $otherUser = User::factory()->create();

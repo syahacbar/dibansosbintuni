@@ -41,9 +41,10 @@ Route::middleware('auth')->group(function () {
         Route::get('profil', [MahasiswaProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profil', [MahasiswaProfileController::class, 'update'])->name('profile.update');
         Route::get('dokumen', [MahasiswaDocumentController::class, 'index'])->name('documents.index');
+        Route::get('dokumen/pakta-integritas/format', [MahasiswaDocumentController::class, 'downloadPaktaIntegritas'])->name('documents.pakta-integritas');
         Route::post('dokumen', [MahasiswaDocumentController::class, 'store'])->name('documents.store');
         Route::delete('dokumen/{documentType}', [MahasiswaDocumentController::class, 'destroy'])
-            ->whereIn('documentType', ['ktp', 'kk', 'ktm', 'surat_aktif', 'khs', 'buku_rekening'])
+            ->whereIn('documentType', \App\Enums\StudentDocumentType::values())
             ->name('documents.destroy');
 
         Route::post('pengajuan/{pengajuan}/submit', [MahasiswaPengajuanController::class, 'submit'])->name('pengajuan.submit');
@@ -60,6 +61,10 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('super-admin')->name('super-admin.')->group(function () {
+        Route::get('reset-database', [\App\Http\Controllers\SuperAdmin\DatabaseResetController::class, 'index'])->name('database-reset.index');
+        Route::get('reset-database/review', [\App\Http\Controllers\SuperAdmin\DatabaseResetController::class, 'review'])->name('database-reset.review');
+        Route::post('reset-database/preview', [\App\Http\Controllers\SuperAdmin\DatabaseResetController::class, 'preview'])->name('database-reset.preview');
+        Route::delete('reset-database', [\App\Http\Controllers\SuperAdmin\DatabaseResetController::class, 'destroy'])->middleware('throttle:5,1')->name('database-reset.destroy');
         Route::resource('users', SuperAdminUserController::class);
         Route::resource('roles', SuperAdminRoleController::class);
         Route::resource('permissions', SuperAdminPermissionController::class);

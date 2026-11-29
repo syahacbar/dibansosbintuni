@@ -24,10 +24,9 @@ class MahasiswaProfileTest extends TestCase
             ->get(route('mahasiswa.profile.edit'))
             ->assertOk()
             ->assertSee('Profil Mahasiswa')
-            ->assertSeeInOrder(['Murni', 'Umum'])
-            ->assertSee('Biaya semester, minimal semester 2 sampai semester 14.')
-            ->assertSee('Transport masuk kuliah, wisuda, dan transport penelitian.')
-            ->assertDontSee('Kedinasan');
+            ->assertSee('Jenis Penerima')
+            ->assertDontSee('Jenis Beasiswa')
+            ->assertDontSee('name="jenis_beasiswa"', false);
 
         $this->assertDatabaseHas('mahasiswa_profiles', [
             'user_id' => $user->id,

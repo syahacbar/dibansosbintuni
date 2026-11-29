@@ -21,6 +21,31 @@ class MahasiswaDocumentTest extends TestCase
             ->assertSee('KTP');
     }
 
+    public function test_required_documents_match_the_new_checklist(): void
+    {
+        $this->assertSame(['khs', 'krs', 'ktp', 'pd_dikti', 'buku_rekening', 'pakta_integritas', 'surat_aktif'], \App\Enums\StudentDocumentType::values());
+        $response = $this->actingAs(User::factory()->create())->get(route('mahasiswa.documents.index'))->assertOk();
+        foreach (\App\Enums\StudentDocumentType::options() as $label) {
+            $response->assertSee($label);
+        }
+        $response->assertSee('tanda tangani')->assertDontSee('value="kk"', false)->assertDontSee('value="ktm"', false);
+    }
+
+    public function test_new_document_types_can_be_uploaded_and_deleted(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create());
+        foreach (['krs', 'pd_dikti', 'pakta_integritas'] as $type) {
+            $this->post(route('mahasiswa.documents.store'), [
+                'document_type' => $type, 'document_file' => UploadedFile::fake()->create($type.'.pdf', 20, 'application/pdf'),
+            ])->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.documents.index'));
+            $this->assertDatabaseHas('mahasiswa_documents', ['document_type' => $type]);
+            $this->delete(route('mahasiswa.documents.destroy', $type))->assertRedirect(route('mahasiswa.documents.index'));
+            $this->assertDatabaseMissing('mahasiswa_documents', ['document_type' => $type]);
+        }
+        $this->post(route('mahasiswa.documents.store'), ['document_type' => 'kk', 'document_file' => UploadedFile::fake()->create('kk.pdf', 20, 'application/pdf')])->assertSessionHasErrors('document_type');
+    }
+
     public function test_document_can_be_uploaded_and_deleted(): void
     {
         Storage::fake('public');

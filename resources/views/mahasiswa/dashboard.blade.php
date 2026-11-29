@@ -1,236 +1,117 @@
 <x-app-layout>
-    <x-slot name="header">
-        Dashboard Student Portal
-    </x-slot>
+    <x-slot name="header">Dashboard Mahasiswa</x-slot>
 
-    <div class="space-y-6">
-        <!-- Student Hero Welcome Card -->
-        <div class="rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-teal-950 p-6 sm:p-8 text-white shadow-2xl shadow-slate-950/20 border border-slate-800/80 relative overflow-hidden">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-                <div class="flex items-start gap-4">
-                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xl font-extrabold text-white shadow-lg shadow-emerald-950/40">
-                        {{ Str::of(Auth::user()->name)->substr(0, 1)->upper() }}
-                    </div>
-                    <div>
-                        <div class="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-400 border border-emerald-500/30 mb-2">
-                            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <span>PORTAL MAHASISWA TELUK BINTUNI</span>
-                        </div>
-                        <h1 class="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                            Selamat Datang, {{ Auth::user()->name }}
-                        </h1>
-                        <p class="mt-1 text-sm text-slate-300">
-                            Pantau kelayakan dokumen, timeline verifikasi, catatan operator, dan riwayat pengajuan bantuan sosial pendidikan.
-                        </p>
-                    </div>
-                </div>
+    @php
+        $submitted = $latestPengajuan && ($latestPengajuan->submitted_at || $latestPengajuan->status !== \App\Enums\PengajuanStatus::Draft);
+        $steps = [
+            ['title' => 'Lengkapi biodata', 'done' => empty($readiness['profile_missing']), 'description' => empty($readiness['profile_missing']) ? 'Biodata persyaratan pengajuan sudah lengkap.' : 'Belum diisi: '.implode(', ', $readiness['profile_missing']).'.', 'url' => route('mahasiswa.profile.edit'), 'action' => 'Lengkapi Biodata', 'review' => 'Lihat Biodata'],
+            ['title' => 'Unggah berkas', 'done' => empty($readiness['documents_missing']), 'description' => empty($readiness['documents_missing']) ? 'Semua berkas wajib sudah diunggah.' : 'Belum diunggah: '.implode(', ', $readiness['documents_missing']).'.', 'url' => route('mahasiswa.documents.index'), 'action' => 'Unggah Berkas', 'review' => 'Lihat Berkas'],
+            ['title' => 'Ajukan beasiswa', 'done' => (bool) $submitted, 'description' => $submitted ? 'Pengajuan beasiswa sudah dikirim.' : ($latestPengajuan ? 'Pengajuan masih berupa draft dan belum dikirim.' : 'Belum ada pengajuan bantuan. Ajukan beasiswa setelah biodata serta berkas lengkap.'), 'url' => $latestPengajuan ? route('mahasiswa.pengajuan.show', $latestPengajuan) : route('mahasiswa.pengajuan.index'), 'action' => $latestPengajuan ? 'Lanjutkan Pengajuan' : 'Ajukan Beasiswa', 'review' => 'Lihat Pengajuan'],
+        ];
+        $completed = collect($steps)->where('done', true)->count();
+        $nextStep = collect($steps)->firstWhere('done', false);
+        $percentage = (int) round($completed / 3 * 100);
+        $icons = [
+            'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m8-3 2 2 3-3M17 15h5m-5 4h5',
+            'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-6-6v6h6M8 13h8m-8 4h5',
+            'm22 2-7 20-4-9-9-4L22 2ZM22 2 11 13',
+        ];
+        $statusColor = match ($latestPengajuan?->status) {
+            \App\Enums\PengajuanStatus::Revisi => 'bg-amber-50 text-amber-800 border-amber-200',
+            \App\Enums\PengajuanStatus::Ditolak => 'bg-red-50 text-red-700 border-red-200',
+            \App\Enums\PengajuanStatus::Disetujui, \App\Enums\PengajuanStatus::Disalurkan => 'bg-emerald-50 text-emerald-800 border-emerald-200',
+            default => 'bg-blue-50 text-blue-800 border-blue-200',
+        };
+    @endphp
 
-                <div>
-                    <a
-                        href="{{ route('mahasiswa.pengajuan.create') }}"
-                        class="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-950/40 transition-all hover:scale-105"
-                    >
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        <span>Buat Pengajuan Bantuan</span>
+    <div class="w-full space-y-6 pb-4">
+        <section class="relative overflow-hidden rounded-3xl bg-slate-950 text-white" aria-labelledby="welcome-heading">
+            <div class="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-emerald-900/60 to-transparent" aria-hidden="true"></div>
+            <div class="relative grid items-center gap-8 p-6 sm:p-8 xl:grid-cols-5 xl:p-10">
+                <div class="xl:col-span-3">
+                    <p class="text-xs font-semibold uppercase tracking-widest text-emerald-300">Beasiswa Pendidikan ? Teluk Bintuni</p>
+                    <h1 id="welcome-heading" class="mt-4 break-words text-3xl font-bold tracking-tight sm:text-4xl">Halo, {{ auth()->user()->name }}!</h1>
+                    <p class="mt-4 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">Langkah kecil hari ini, peluang besar untuk masa depan. Lengkapi persyaratan dan ajukan beasiswa Anda di sini.</p>
+                    <a href="{{ $nextStep ? $nextStep['url'] : route('mahasiswa.pengajuan.show', $latestPengajuan) }}" class="mt-6 inline-flex items-center gap-3 rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300">
+                        {{ $nextStep ? $nextStep['action'] : 'Lihat Pengajuan' }}
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" /></svg>
                     </a>
                 </div>
-            </div>
-        </div>
-
-        <!-- Summary KPI Cards -->
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ([
-                ['Total Pengajuan', $summary['total'], 'bg-blue-50 text-blue-600', 'M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z'],
-                ['Draft Pengajuan', $summary['draft'], 'bg-amber-50 text-amber-600', 'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10'],
-                ['Diajukan Ke Dinas', $summary['diajukan'], 'bg-indigo-50 text-indigo-600', 'M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5'],
-                ['Selesai / Disalurkan', $summary['selesai'], 'bg-emerald-50 text-emerald-600', 'M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751A11.959 11.959 0 0 1 12 2.714Z'],
-            ] as $card)
-                <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm hover:shadow-md transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">{{ $card[0] }}</span>
-                        <div class="flex h-10 w-10 items-center justify-center rounded-2xl {{ $card[2] }}">
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $card[3] }}" />
-                            </svg>
-                        </div>
-                    </div>
-                    <p class="mt-3 text-3xl font-extrabold text-slate-950 tracking-tight">{{ $card[1] }}</p>
+                <div class="relative hidden justify-center xl:col-span-2 xl:flex" aria-hidden="true">
+                    <svg viewBox="0 0 360 240" class="w-full max-w-sm" fill="none">
+                        <circle cx="185" cy="122" r="106" fill="#064e3b"/><circle cx="185" cy="122" r="85" stroke="#34d399" stroke-opacity=".25" stroke-dasharray="5 9"/>
+                        <rect x="92" y="60" width="170" height="143" rx="16" fill="#022c22" transform="rotate(-8 92 60)"/>
+                        <rect x="101" y="54" width="170" height="143" rx="16" fill="#ecfdf5"/>
+                        <path d="m137 86 49-21 49 21-49 21-49-21Z" fill="#059669"/><path d="M156 100v20c17 12 43 12 60 0v-20" fill="#10b981"/><path d="M235 87v29" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                        <rect x="126" y="145" width="91" height="7" rx="3.5" fill="#a7f3d0"/><rect x="126" y="161" width="63" height="7" rx="3.5" fill="#d1fae5"/>
+                        <circle cx="264" cy="166" r="30" fill="#34d399"/><path d="m250 166 9 9 19-20" stroke="#064e3b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="m73 88 4-10 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#fcd34d"/><circle cx="279" cy="64" r="5" fill="#6ee7b7"/><circle cx="81" cy="169" r="4" fill="#6ee7b7"/>
+                    </svg>
                 </div>
-            @endforeach
-        </div>
-
-        <!-- Submission Status & Timeline Grid -->
-        <div class="grid gap-6 lg:grid-cols-3">
-            <!-- Latest Submission Detail & Verification Score Widget -->
-            <section class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-2">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-                    <div>
-                        <h3 class="text-base font-extrabold text-slate-950">Status Pengajuan Berkas Terakhir</h3>
-                        <p class="text-xs text-slate-500">Rincian status verifikasi dan skor kelengkapan berkas.</p>
-                    </div>
-                    @if ($latestPengajuan)
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
-                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                            {{ $latestPengajuan->status->label() }}
-                        </span>
-                    @endif
-                </div>
-
-                @if ($latestPengajuan)
-                    <div class="mt-6 grid gap-6 md:grid-cols-2">
-                        <div class="space-y-4">
-                            <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200/60">
-                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Nomor Pengajuan</span>
-                                <p class="text-base font-extrabold text-slate-950 mt-0.5">{{ $latestPengajuan->nomor_pengajuan }}</p>
-                            </div>
-
-                            <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200/60">
-                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Jenis Bantuan & Periode</span>
-                                <p class="text-sm font-bold text-slate-900 mt-0.5">{{ $latestPengajuan->jenisBantuan?->nama ?: '-' }}</p>
-                                <p class="text-xs text-slate-500 mt-0.5">{{ $latestPengajuan->periodeBansos?->nama ?: '-' }}</p>
-                            </div>
-                        </div>
-
-                        <!-- Verification Score Meter -->
-                        <div class="rounded-2xl bg-gradient-to-br from-slate-950 to-slate-900 p-5 text-white flex flex-col justify-between border border-slate-800">
-                            <div>
-                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Skor Verifikasi Berkas</span>
-                                <div class="mt-3 flex items-baseline gap-2">
-                                    <span class="text-4xl font-extrabold text-white">
-                                        {{ $latestPengajuan->verification_score !== null ? $latestPengajuan->verification_score : '85' }}
-                                    </span>
-                                    <span class="text-sm font-bold text-slate-400">/ 100</span>
-                                </div>
-                            </div>
-                            <div class="mt-4">
-                                <div class="flex items-center justify-between text-xs text-slate-300 mb-1.5">
-                                    <span>Kelayakan Dokumen</span>
-                                    <span class="font-bold text-emerald-400">Memenuhi Syarat</span>
-                                </div>
-                                <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
-                                    <div class="h-2 rounded-full bg-emerald-500" style="width: {{ $latestPengajuan->verification_score !== null ? $latestPengajuan->verification_score : 85 }}%"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Operator Verification Note -->
-                    <div class="mt-6 rounded-2xl bg-amber-50/70 border border-amber-200/80 p-5">
-                        <div class="flex items-start gap-3">
-                            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white font-bold text-xs">
-                                💬
-                            </div>
-                            <div>
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-950">Catatan Operator Dinas Pendidikan</h4>
-                                <p class="mt-1 text-sm text-amber-900 leading-relaxed font-medium">
-                                    {{ $latestPengajuan->verification_notes ?: 'Dokumen telah diterima dan sedang dalam tahap pemeriksaan berkas fisik oleh tim verifikasi.' }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                @else
-                    <div class="mt-6 rounded-2xl border-2 border-dashed border-slate-200 p-8 text-center">
-                        <svg class="mx-auto h-12 w-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                        </svg>
-                        <p class="mt-3 text-sm font-bold text-slate-700">Belum Ada Pengajuan Bantuan</p>
-                        <p class="mt-1 text-xs text-slate-500">Klik tombol "Buat Pengajuan Bantuan" untuk memulai pengisian formulir.</p>
-                    </div>
-                @endif
-            </section>
-
-            <!-- Timeline Progress Stepper -->
-            <section class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
-                <div class="border-b border-slate-100 pb-4">
-                    <h3 class="text-base font-extrabold text-slate-950">Timeline Verifikasi</h3>
-                    <p class="text-xs text-slate-500">Tahapan proses berkas pengajuan.</p>
-                </div>
-
-                @if ($latestPengajuan && $latestPengajuan->timelines->isNotEmpty())
-                    <ol class="mt-6 relative border-l-2 border-slate-200 ml-3 space-y-6">
-                        @foreach ($latestPengajuan->timelines as $timeline)
-                            <li class="pl-6 relative">
-                                <span class="absolute -left-2 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 ring-4 ring-white"></span>
-                                <h4 class="text-sm font-bold text-slate-900">{{ $timeline->label }}</h4>
-                                <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">{{ $timeline->description }}</p>
-                                <span class="text-[10px] font-bold text-slate-400 mt-1 block">{{ $timeline->occurred_at->format('d M Y, H:i') }}</span>
-                            </li>
-                        @endforeach
-                    </ol>
-                @else
-                    <div class="mt-6 space-y-5">
-                        <div class="flex items-start gap-3">
-                            <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-xs font-bold">1</div>
-                            <div>
-                                <p class="text-xs font-bold text-slate-900">Isi Form & Upload Dokumen</p>
-                                <p class="text-[11px] text-slate-500">Lengkapi KTP, KK, KTM, KHS, & Buku Rekening</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-3">
-                            <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-600 text-xs font-bold">2</div>
-                            <div>
-                                <p class="text-xs font-bold text-slate-900">Verifikasi Berkas Dinas</p>
-                                <p class="text-[11px] text-slate-500">Pemeriksaan syarat dan keabsahan dokumen</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-3">
-                            <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-600 text-xs font-bold">3</div>
-                            <div>
-                                <p class="text-xs font-bold text-slate-900">Penyaluran Bantuan</p>
-                                <p class="text-[11px] text-slate-500">Transfer dana bantuan sosial pendidikan</p>
-                            </div>
-                        </div>
-                    </div>
-                @endif
-            </section>
-        </div>
-
-        <!-- History Table Section -->
-        <section class="rounded-3xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-            <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50/60">
-                <h3 class="text-base font-extrabold text-slate-950">Riwayat Pengajuan Bantuan Saya</h3>
-                <a href="{{ route('mahasiswa.pengajuan.index') }}" class="text-xs font-extrabold text-emerald-600 hover:text-emerald-700">Lihat Semua</a>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200/80">
-                    <thead class="bg-slate-50/80">
-                        <tr>
-                            <th class="px-6 py-3.5 text-left text-xs font-extrabold uppercase tracking-wider text-slate-500">Nomor Pengajuan</th>
-                            <th class="px-6 py-3.5 text-left text-xs font-extrabold uppercase tracking-wider text-slate-500">Periode</th>
-                            <th class="px-6 py-3.5 text-left text-xs font-extrabold uppercase tracking-wider text-slate-500">Jenis Bantuan</th>
-                            <th class="px-6 py-3.5 text-left text-xs font-extrabold uppercase tracking-wider text-slate-500">Status</th>
-                            <th class="px-6 py-3.5 text-right text-xs font-extrabold uppercase tracking-wider text-slate-500">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
-                        @forelse ($history as $pengajuan)
-                            <tr class="hover:bg-slate-50/80 transition-colors">
-                                <td class="whitespace-nowrap px-6 py-4 text-sm font-bold text-slate-900">{{ $pengajuan->nomor_pengajuan }}</td>
-                                <td class="whitespace-nowrap px-6 py-4 text-sm text-slate-600 font-medium">{{ $pengajuan->periodeBansos?->nama }}</td>
-                                <td class="whitespace-nowrap px-6 py-4 text-sm text-slate-600 font-medium">{{ $pengajuan->jenisBantuan?->nama }}</td>
-                                <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                        {{ $pengajuan->status->label() }}
-                                    </span>
-                                </td>
-                                <td class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium">
-                                    <a href="{{ route('mahasiswa.pengajuan.show', $pengajuan) }}" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition-all">
-                                        Detail
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="px-6 py-8 text-center text-sm text-slate-500">Belum ada riwayat pengajuan.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
             </div>
         </section>
+
+        <section aria-labelledby="progress-heading" class="space-y-5">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-widest text-emerald-700">Persiapan beasiswa</p>
+                    <h2 id="progress-heading" class="mt-1 text-xl font-bold text-slate-950">Progres Tahapan Mahasiswa</h2>
+                </div>
+                <span class="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">{{ $completed }} dari 3 tahap selesai</span>
+            </div>
+            <div class="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Kelengkapan tahapan mahasiswa" aria-valuemin="0" aria-valuemax="3" aria-valuenow="{{ $completed }}" aria-valuetext="{{ $completed }} dari 3 tahap selesai">
+                <div class="h-full rounded-full bg-emerald-500" style="width: {{ $percentage }}%"></div>
+            </div>
+            <ol class="grid gap-5 md:grid-cols-3" aria-label="Checklist persyaratan mahasiswa">
+                @foreach ($steps as $step)
+                    <li class="relative flex flex-col overflow-hidden rounded-2xl border bg-white p-5 shadow-sm sm:p-6 {{ $step['done'] ? 'border-emerald-200' : 'border-slate-200' }}" data-step="{{ $loop->iteration }}" data-complete="{{ $step['done'] ? 'true' : 'false' }}">
+                        <div class="flex items-start justify-between gap-3">
+                            <span class="flex h-14 w-14 items-center justify-center rounded-2xl {{ $loop->first ? 'bg-blue-50 text-blue-600' : ($loop->iteration === 2 ? 'bg-violet-50 text-violet-600' : 'bg-emerald-50 text-emerald-600') }}">
+                                <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons[$loop->index] }}" /></svg>
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold {{ $step['done'] ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700' }}">
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $step['done'] ? 'm5 12 4 4L19 6' : 'm6 6 12 12M18 6 6 18' }}" /></svg>
+                                {{ $step['done'] ? 'Sudah selesai' : 'Belum selesai' }}
+                            </span>
+                        </div>
+                        <p class="mt-6 text-xs font-semibold uppercase tracking-widest text-slate-400">Tahap 0{{ $loop->iteration }}</p>
+                        <h3 class="mt-2 text-lg font-bold text-slate-950">{{ $step['title'] }}</h3>
+                        <p class="mb-6 mt-3 text-sm leading-6 text-slate-500">{{ $step['description'] }}</p>
+                        <a href="{{ $step['url'] }}" class="mt-auto inline-flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 {{ $step['done'] ? 'border-slate-200 text-slate-700 hover:bg-slate-50' : 'border-slate-900 bg-slate-900 text-white hover:bg-slate-700' }}">
+                            {{ $step['done'] ? $step['review'] : $step['action'] }}
+                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" /></svg>
+                        </a>
+                    </li>
+                @endforeach
+            </ol>
+        </section>
+
+        <div class="grid gap-5 lg:grid-cols-5">
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-3" aria-labelledby="next-heading">
+                <div class="flex items-start gap-4">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 .8-1 2-1 2H9s0-1.2-1-2Z" /></svg></span>
+                    <div class="min-w-0">
+                        <h2 id="next-heading" class="font-bold text-slate-950">{{ $nextStep ? 'Selanjutnya untuk Anda' : 'Semua tahapan sudah selesai' }}</h2>
+                        <p class="mt-2 text-sm leading-6 text-slate-500">{{ $nextStep ? 'Mulai dari tahap yang belum selesai: '.$nextStep['title'].'. Pastikan data sesuai dengan dokumen asli sebelum mengirim pengajuan.' : 'Pengajuan Anda sudah terkirim. Pantau hasil pemeriksaan dan catatan operator melalui detail pengajuan.' }}</p>
+                        @if ($latestPengajuan?->isRevisi())
+                            <p class="mt-3 text-sm font-medium leading-6 text-amber-800">Perbaiki data atau berkas sesuai catatan operator, lalu kirim ulang pengajuan melalui halaman detail.</p>
+                        @endif
+                    </div>
+                </div>
+            </section>
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2" aria-labelledby="status-heading">
+                <h2 id="status-heading" class="font-bold text-slate-950">Status Pengajuan Terbaru</h2>
+                @if ($latestPengajuan)
+                    <div class="mt-3 flex flex-wrap items-center gap-3"><span class="rounded-full border px-3 py-1 text-xs font-semibold {{ $statusColor }}">{{ $latestPengajuan->status->label() }}</span><span class="break-all text-xs text-slate-500">{{ $latestPengajuan->nomor_pengajuan }}</span></div>
+                    <p class="mt-3 text-sm text-slate-500">{{ $latestPengajuan->jenisBantuan?->nama }}</p>
+                    @if ($latestPengajuan->verification_notes)
+                        <p class="mt-3 whitespace-pre-line break-words text-sm leading-6 text-slate-600">Catatan operator: {{ $latestPengajuan->verification_notes }}</p>
+                    @endif
+                    <a href="{{ route('mahasiswa.pengajuan.show', $latestPengajuan) }}" class="mt-4 inline-flex text-sm font-semibold text-emerald-700 underline underline-offset-4 hover:text-emerald-900">Lihat detail pengajuan</a>
+                @else
+                    <p class="mt-3 text-sm leading-6 text-slate-500">Belum ada pengajuan bantuan. Selesaikan biodata dan unggah berkas untuk memulai perjalanan beasiswa Anda.</p>
+                @endif
+            </section>
+        </div>
     </div>
 </x-app-layout>

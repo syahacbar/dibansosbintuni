@@ -17,9 +17,18 @@ class DocumentController extends Controller
     public function index(Request $request): View
     {
         return view('mahasiswa.documents', [
+            'paktaTemplateAvailable' => is_file(storage_path('app/templates/pakta-integritas.pdf')),
             'documentTypes' => StudentDocumentType::options(),
             'documents' => $this->documentService->documentsForUser($request->user()),
         ]);
+    }
+
+    public function downloadPaktaIntegritas(): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $path = storage_path('app/templates/pakta-integritas.pdf');
+        abort_unless(is_file($path), 404, 'Format Pakta Integritas belum tersedia.');
+
+        return response()->download($path, 'Format-Pakta-Integritas.pdf', ['Content-Type' => 'application/pdf']);
     }
 
     public function store(DocumentUploadRequest $request): RedirectResponse

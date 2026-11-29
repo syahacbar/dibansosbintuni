@@ -1,70 +1,42 @@
 <x-app-layout>
-    <x-slot name="header">
-        Pengajuan Bantuan
-    </x-slot>
-
-    <div class="space-y-4">
-        <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-                <h1 class="text-xl font-semibold text-slate-950">Pengajuan Bantuan</h1>
-                <p class="mt-1 text-sm text-slate-500">Kelola draft dan pengajuan bantuan mahasiswa.</p>
-            </div>
-
-            <a href="{{ route('mahasiswa.pengajuan.create') }}" class="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
-                Buat Pengajuan
-            </a>
+    <x-slot name="header">Pengajuan Bantuan</x-slot>
+    <div class="max-w-3xl space-y-4">
+        <div>
+            <h1 class="text-xl font-semibold text-slate-950">Pengajuan Beasiswa</h1>
+            <p class="mt-1 text-sm text-slate-500">Setiap mahasiswa hanya dapat mengajukan satu beasiswa.</p>
         </div>
-
-        @if (session('success'))
-            <div class="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                {{ session('success') }}
-            </div>
+        @if (session('error'))
+            <div role="alert" class="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ session('error') }}</div>
         @endif
-
-        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200">
-                    <thead class="bg-slate-50">
-                        <tr>
-                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Nomor</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Periode</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Jenis Bantuan</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Status</th>
-                            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-200">
-                        @forelse ($pengajuans as $pengajuan)
-                            <tr>
-                                <td class="whitespace-nowrap px-4 py-3 text-sm font-medium text-slate-900">{{ $pengajuan->nomor_pengajuan }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-700">{{ $pengajuan->periodeBansos?->nama }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-700">{{ $pengajuan->jenisBantuan?->nama }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-sm">
-                                    <span class="inline-flex rounded-full px-2 py-1 text-xs font-medium {{ $pengajuan->isDraft() ? 'bg-slate-100 text-slate-700' : 'bg-blue-50 text-blue-700' }}">
-                                        {{ $pengajuan->status->label() }}
-                                    </span>
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-right text-sm">
-                                    <div class="flex justify-end gap-2">
-                                        <a href="{{ route('mahasiswa.pengajuan.show', $pengajuan) }}" class="font-medium text-slate-600 hover:text-slate-950">Detail</a>
-                                        @if ($pengajuan->isDraft())
-                                            <a href="{{ route('mahasiswa.pengajuan.edit', $pengajuan) }}" class="font-medium text-blue-600 hover:text-blue-800">Edit</a>
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">Belum ada pengajuan.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="border-t border-slate-200 px-4 py-3">
-                {{ $pengajuans->links() }}
-            </div>
-        </div>
+        <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+            @if ($pengajuans->isEmpty())
+                <h2 class="font-semibold text-slate-900">Ajukan beasiswa Anda</h2>
+                <p class="mt-2 text-sm text-slate-600">Pastikan biodata dan semua berkas wajib sudah lengkap sebelum mengajukan beasiswa.</p>
+                @if ($missingPrerequisites)
+                    <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-red-700">
+                        @foreach ($missingPrerequisites as $missing)<li>{{ $missing }}</li>@endforeach
+                    </ul>
+                    <div class="mt-4 flex flex-wrap gap-4 text-sm font-medium text-slate-700">
+                        <a class="underline" href="{{ route('mahasiswa.profile.edit') }}">Lengkapi Biodata</a>
+                        <a class="underline" href="{{ route('mahasiswa.documents.index') }}">Unggah Berkas</a>
+                    </div>
+                @endif
+                <form method="POST" action="{{ route('mahasiswa.pengajuan.store') }}" class="mt-5">
+                    @csrf
+                    <button type="submit" @disabled(count($missingPrerequisites) > 0) class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">Ajukan Beasiswa</button>
+                </form>
+            @else
+                @foreach ($pengajuans as $pengajuan)
+                    <div class="space-y-3 border-b border-slate-100 py-3 last:border-0">
+                        <div class="flex flex-wrap justify-between gap-2">
+                            <h2 class="font-semibold text-slate-900">{{ $pengajuan->nomor_pengajuan }}</h2>
+                            <span class="text-sm font-semibold text-slate-700">{{ $pengajuan->status->label() }}</span>
+                        </div>
+                        <p class="text-sm text-slate-500">Anda sudah memiliki pengajuan beasiswa. Pantau status atau perbaiki berkas melalui detail pengajuan.</p>
+                        <a href="{{ route('mahasiswa.pengajuan.show', $pengajuan) }}" class="inline-flex rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Lihat Pengajuan</a>
+                    </div>
+                @endforeach
+            @endif
+        </section>
     </div>
 </x-app-layout>
