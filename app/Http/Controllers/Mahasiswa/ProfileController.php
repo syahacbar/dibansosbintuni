@@ -21,8 +21,13 @@ class ProfileController extends Controller
 
     public function edit(Request $request): View
     {
+        $profile = $this->profileService->getOrCreateForUser($request->user());
+        if (! $request->boolean('edit') && ! $request->session()->has('errors')) {
+            return view('mahasiswa.profile-show', ['profile' => $profile->load(['programStudi.fakultas.perguruanTinggi', 'distrik', 'kampung'])]);
+        }
+
         return view('mahasiswa.profile', [
-            'profile' => $this->profileService->getOrCreateForUser($request->user()),
+            'profile' => $profile,
             'programStudis' => ProgramStudi::with('fakultas.perguruanTinggi')->orderBy('nama')->get(),
             'perguruanTinggis' => PerguruanTinggi::orderBy('nama')->get(),
             'fakultasList' => Fakultas::with('perguruanTinggi')->orderBy('nama')->get(),

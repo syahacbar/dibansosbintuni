@@ -384,7 +384,7 @@
                 </header>
 
                 <!-- Main Content Area -->
-                <main class="flex-1 px-4 py-8 sm:px-6 lg:px-8">
+                <main class="flex-1 px-4 sm:px-6 lg:px-8 {{ request()->routeIs('dashboard') && $isMahasiswa && ! $isSuperAdmin && ! $isOperator ? 'py-3' : 'py-8' }}">
                     {{ $slot }}
                 </main>
 

@@ -1,3 +1,14 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Use the desktop viewport for the student overview without clipping content. */
+@media (min-width: 1024px) and (min-height: 640px) {
+    .student-dashboard {
+        min-height: calc(100dvh - 154px);
+        grid-template-rows: auto 1fr auto;
+    }
+    .student-progress {
+        grid-template-rows: auto 8px 1fr;
+    }
+}

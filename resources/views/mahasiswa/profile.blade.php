@@ -5,7 +5,7 @@
 
     <div class="max-w-5xl space-y-4">
         <div>
-            <h1 class="text-xl font-semibold text-slate-950">Profil Mahasiswa</h1>
+            <h1 class="text-xl font-semibold text-slate-950">Edit Profil Mahasiswa</h1>
             <p class="mt-1 text-sm text-slate-500">Lengkapi biodata, orang tua, pendidikan, rekening, dan alamat.</p>
         </div>
 
@@ -234,7 +234,8 @@
                 </div>
             </section>
 
-            <div class="flex justify-end">
+            <div class="flex justify-end gap-3">
+                <a href="{{ route('mahasiswa.profile.edit') }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</a>
                 <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
                     Simpan Profil
                 </button>

@@ -25,6 +25,9 @@ class MahasiswaProfileTest extends TestCase
             ->assertOk()
             ->assertSee('Profil Mahasiswa')
             ->assertSee('Jenis Penerima')
+            ->assertSee('Edit Profil')
+            ->assertSee('Belum diisi')
+            ->assertDontSee('id="mahasiswa-profile-form"', false)
             ->assertDontSee('Jenis Beasiswa')
             ->assertDontSee('name="jenis_beasiswa"', false);
 
@@ -32,6 +35,27 @@ class MahasiswaProfileTest extends TestCase
             'user_id' => $user->id,
             'nama_lengkap' => 'Mahasiswa Demo',
         ]);
+    }
+
+    public function test_profile_displays_saved_values_and_returns_to_read_view_after_saving(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('mahasiswa.profile.edit', ['edit' => 1]))
+            ->assertOk()->assertSee('id="mahasiswa-profile-form"', false)->assertSee('Batal');
+        $this->put(route('mahasiswa.profile.update'), ['nama_lengkap' => 'Nama Baru', 'nik' => '9100000000000099', 'ipk' => '0.00'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('mahasiswa.profile.edit'));
+        $this->get(route('mahasiswa.profile.edit'))->assertOk()->assertSee('Nama Baru')->assertSee('9100000000000099')
+            ->assertSee('0.00')->assertSee('Profil mahasiswa berhasil diperbarui.')
+            ->assertDontSee('id="mahasiswa-profile-form"', false)->assertDontSee('Jenis Beasiswa');
+    }
+
+    public function test_failed_validation_keeps_form_open_and_preserves_input(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->from(route('mahasiswa.profile.edit'))->put(route('mahasiswa.profile.update'), ['nama_lengkap' => '', 'nim' => 'NIM-BELUM-TERSIMPAN'])
+            ->assertSessionHasErrors('nama_lengkap');
+        $this->get(route('mahasiswa.profile.edit'))->assertOk()->assertSee('id="mahasiswa-profile-form"', false)
+            ->assertSee('NIM-BELUM-TERSIMPAN');
     }
 
     public function test_profile_can_be_updated(): void
@@ -79,7 +103,7 @@ class MahasiswaProfileTest extends TestCase
         $faculty = Fakultas::create(['kode' => 'FT', 'nama' => 'Fakultas Teknik', 'perguruan_tinggi_id' => $campus->id, 'aktif' => true]);
         $study = ProgramStudi::create(['kode' => 'IF', 'nama' => 'Informatika', 'fakultas_id' => $faculty->id, 'jenjang' => 'S1', 'aktif' => true]);
 
-        $this->actingAs($user)->get(route('mahasiswa.profile.edit'))
+        $this->actingAs($user)->get(route('mahasiswa.profile.edit', ['edit' => 1]))
             ->assertOk()->assertSee('Universitas Papua')->assertSee('Fakultas Teknik')
             ->assertSee('Informatika')->assertSee('Lainnya (isi sendiri)')->assertSee('Semester 14');
 
@@ -101,7 +125,7 @@ class MahasiswaProfileTest extends TestCase
             'pekerjaan_ayah' => 'Pengrajin',
         ]);
 
-        $this->get(route('mahasiswa.profile.edit'))->assertOk()->assertSee('Bank Pilihan Sendiri')->assertSee('Pengrajin');
+        $this->get(route('mahasiswa.profile.edit', ['edit' => 1]))->assertOk()->assertSee('Bank Pilihan Sendiri')->assertSee('Pengrajin');
     }
 
     public function test_village_must_belong_to_selected_district(): void
@@ -136,7 +160,7 @@ class MahasiswaProfileTest extends TestCase
             $this->assertSame('Manokwari', $profile->kota_studi);
             $this->assertSame($level, $profile->jenjang_pendidikan);
 
-            $this->get(route('mahasiswa.profile.edit'))->assertOk()
+            $this->get(route('mahasiswa.profile.edit', ['edit' => 1]))->assertOk()
                 ->assertSee('value="19-08-2024"', false)
                 ->assertSee('value="Manokwari"', false)
                 ->assertSee('value="'.$level->value.'" selected', false);
@@ -167,7 +191,7 @@ class MahasiswaProfileTest extends TestCase
         $migration->up();
 
         $this->assertSame(\App\Enums\JenisBeasiswa::Murni, $user->fresh()->mahasiswaProfile->jenis_beasiswa);
-        $this->actingAs($user)->get(route('mahasiswa.profile.edit'))->assertOk();
+        $this->actingAs($user)->get(route('mahasiswa.profile.edit', ['edit' => 1]))->assertOk();
         $this->put(route('mahasiswa.profile.update'), [
             'nama_lengkap' => $user->name,
             'jenis_beasiswa' => 'kedinasan',
@@ -186,7 +210,7 @@ class MahasiswaProfileTest extends TestCase
         $this->assertTrue(MahasiswaProfile::where('user_id', $user->id)
             ->whereDate('tanggal_lahir', '2002-08-05')
             ->whereDate('tanggal_masuk_kuliah', '2024-02-29')->exists());
-        $this->get(route('mahasiswa.profile.edit'))->assertOk()
+        $this->get(route('mahasiswa.profile.edit', ['edit' => 1]))->assertOk()
             ->assertSee('value="05-08-2002"', false)
             ->assertSee('value="29-02-2024"', false);
 
@@ -218,7 +242,7 @@ class MahasiswaProfileTest extends TestCase
     public function test_study_city_dropdown_contains_regencies_from_all_provinces(): void
     {
         $user = User::factory()->create();
-        $response = $this->actingAs($user)->get(route('mahasiswa.profile.edit'))->assertOk();
+        $response = $this->actingAs($user)->get(route('mahasiswa.profile.edit', ['edit' => 1]))->assertOk();
         $document = new \DOMDocument;
         @$document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
         $xpath = new \DOMXPath($document);
@@ -246,7 +270,7 @@ class MahasiswaProfileTest extends TestCase
         ];
         $this->actingAs($user)->put(route('mahasiswa.profile.update'), $values)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('mahasiswa_profiles', [...$values, 'user_id' => $user->id, 'program_studi_id' => null]);
-        $response = $this->get(route('mahasiswa.profile.edit'))->assertOk();
+        $response = $this->get(route('mahasiswa.profile.edit', ['edit' => 1]))->assertOk();
         foreach (['Kota Studi Luar Negeri', 'Kampus Pilihan Sendiri', 'Fakultas Pilihan Sendiri', 'Prodi Pilihan Sendiri'] as $name) {
             $response->assertSee('value="'.$name.'" selected', false);
         }
