@@ -159,7 +159,7 @@
                             @elseif ($name === 'semester')
                                 <select id="semester" name="semester" class="mt-1 w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-slate-500 focus:ring-slate-500">
                                     <option value="">Pilih semester</option>
-                                    @foreach (range(2, 14) as $semester)
+                                    @foreach (range(1, 14) as $semester)
                                         <option value="{{ $semester }}" @selected((string) old('semester', $profile->semester) === (string) $semester)>Semester {{ $semester }}</option>
                                     @endforeach
                                 </select>
